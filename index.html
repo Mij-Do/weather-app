@@ -9,7 +9,7 @@
 <body>
     <div class="card">
         <div class="search">
-            <input type="text" placeholder="Enter city name..." spellcheck="false">
+            <input id="inputValue" type="text" placeholder="Enter city name..." spellcheck="false">
             <button><img src="images/search.png" alt="Search"></button>
         </div>
         <div class="weather">
@@ -34,5 +34,55 @@
             </div>
         </div>
     </div>
+    <script>
+        const geoURL = "https://geocoding-api.open-meteo.com/v1/search?count=1&name=";
+        const weatherURL = "https://api.open-meteo.com/v1/forecast?current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code";
+
+        const searchBox = document.querySelector(".search input");
+        const searchBtn = document.querySelector(".search button");
+        const weatherIcon = document.querySelector(".WeatherIcon");
+
+        // Open-Meteo returns a numeric weather code, so we map it to an image
+        function getIcon(code) {
+            if (code === 0) return "images/clear.png";
+            if (code <= 3) return "images/clouds.png";
+            if (code <= 48) return "images/mist.png";
+            if (code <= 57) return "images/drizzle.png";
+            if (code <= 67) return "images/rain.png";
+            if (code <= 77) return "images/snow.png";
+            return "images/rain.png";
+        }
+
+        async function checkWeather(city) {
+            try {
+                const geoRes = await fetch(geoURL + encodeURIComponent(city));
+                const geo = await geoRes.json();
+
+                if (!geo.results?.length) {
+                    alert("City not found");
+                    return;
+                }
+
+                const { latitude, longitude, name } = geo.results[0];
+                const weatherRes = await fetch(`${weatherURL}&latitude=${latitude}&longitude=${longitude}`);
+                const data = await weatherRes.json();
+                const c = data.current;
+
+                document.querySelector(".city").textContent = name;
+                document.querySelector(".temp").textContent = Math.round(c.temperature_2m) + "°C";
+                document.querySelector(".humidity").textContent = c.relative_humidity_2m + "%";
+                document.querySelector(".wind").textContent = c.wind_speed_10m + " km/h";
+                weatherIcon.src = getIcon(c.weather_code);
+            } catch (err) {
+                console.error(err);
+                alert("Something went wrong. Check your connection.");
+            }
+        }
+
+        searchBtn.addEventListener("click", () => checkWeather(searchBox.value));
+        searchBox.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") checkWeather(searchBox.value);
+        });
+    </script>
 </body>
 </html>
